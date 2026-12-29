@@ -21,6 +21,11 @@ MODELS=(
 set -euo pipefail
 ROOT=/mnt/hpc/tmp/kelsedfy/palimpsest
 export HF_HOME=$ROOT/hf TMPDIR=$ROOT/tmp
+# Home is over quota: send every cache/config dir to scratch (also keeps cleanup to one rm -rf).
+export XDG_CACHE_HOME=$ROOT/cache XDG_CONFIG_HOME=$ROOT/config
+export VLLM_CACHE_ROOT=$ROOT/cache/vllm VLLM_CONFIG_ROOT=$ROOT/config/vllm
+export TORCH_HOME=$ROOT/cache/torch TRITON_CACHE_DIR=$ROOT/cache/triton TORCHINDUCTOR_CACHE_DIR=$ROOT/cache/inductor
+mkdir -p $XDG_CACHE_HOME $XDG_CONFIG_HOME
 source $ROOT/venv/bin/activate
 module load cuda-12.9.1 || true
 cd "$ROOT"
