@@ -12,6 +12,6 @@ export HOME=$ROOT/home HF_HOME=$ROOT/hf TMPDIR=$ROOT/tmp XDG_CACHE_HOME=$ROOT/ca
 mkdir -p $HOME
 source $ROOT/venv/bin/activate
 cd $ROOT
-python make_pairs.py filter --val-books davinci --test-books judas
+python make_pairs.py filter --raw-dir ${RAW_DIR:-raw} --out-dir ${DATA_DIR:-data} --val-books davinci --test-books judas
 echo "=============== rhythm check"
-python rhythm.py check
+python rhythm.py check --real ${DATA_DIR:-data}/test.jsonl:target --other ${DATA_DIR:-data}/test.jsonl:input

@@ -31,7 +31,8 @@ source $ROOT/venv/bin/activate
 module load cuda-12.9.1 || true
 cd "$ROOT"
 
-EXTRA=""; OUT=raw
+# OUT_DIR: use a fresh name for each run (the cluster filesystem caches deleted/renamed dir names on compute nodes).
+EXTRA=""; OUT=${OUT_DIR:-raw}
 if [[ -n "${LIMIT:-}" ]]; then EXTRA="--limit $LIMIT"; OUT=raw_test; fi
 
 # If the job is stopped, submit it again: finished work is skipped.
