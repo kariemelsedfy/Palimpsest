@@ -19,21 +19,29 @@ VARIANTS = ["notes_a", "notes_b", "rewrite", "flat"]
 KEEP = ("Keep every fact, name, date, number, citation and quotation. Write numbers the way the "
         "text writes them. Do not add facts, examples or opinions that are not in the text. "
         "Keep the same grammatical person (I, we, you). ")
-ONLY = "Reply with the result only: no introduction, no headings, no comments."
+ONLY = ("Reply with the result only, as plain text: no introduction, no headings, no comments, "
+        "no markdown or asterisks.")
+LENGTH = ("The result must be at least {words} words long: do not shorten, summarise or leave anything out. ")
+NUMS = "Keep numbers written as words (such as twelve or sixty-three) as words, and digits as digits. "
 
 NOTES = ("Turn the text below into detailed notes.\n"
          "- One bullet per claim, in logical order.\n"
          "- Include every name, date, number, citation, example, question asked and step of the argument.\n"
-         "- Say who is speaking or being addressed (I, we, you) where it matters.\n"
+         "- Start with one bullet naming the voice, e.g. 'Voice: first person singular (I), addressing readers (you)'. "
+         "Never call the author 'the speaker' or 'the author' in later bullets: keep I / we / you.\n"
          "- Use neutral wording. Do not copy phrases from the text, except direct quotations.\n"
          "Reply with the bullets only.\n\nTEXT:\n{text}")
-EXPAND = ("Write a clear passage of about {words} words, in ordinary paragraphs, from the notes below. "
-          "Use everything in the notes. " + KEEP + ONLY + "\n\nNOTES:\n{text}")
+EXPAND = ("Write a clear passage of at least {words} words, in ordinary paragraphs, from the notes below. "
+          "Use everything in the notes. Write in the voice named in the first bullet (if it is first person, use I and we; "
+          "never call the author 'the speaker'). " + NUMS + KEEP + ONLY + "\n\nNOTES:\n{text}")
 REWRITE = [
     "Improve the writing of the text below so it is clear and professional. ",
     "Rewrite the text below in polished, neutral prose. ",
     "Edit the text below for clarity and flow, rephrasing it throughout. ",
 ]
+# Without this, some models hand back the original almost word for word.
+REPHRASE = ("Change the wording and sentence structure of every sentence: do not reuse any run of four or "
+            "more words from the text, except names, titles and quotations. ")
 FLAT = ("Paraphrase the text below in plain, neutral prose. Make the sentences similar in length, "
         "about 15 to 22 words each. Merge very short sentences and split long ones. Turn rhetorical "
         "questions, asides and jokes into plain statements. ")
@@ -146,12 +154,15 @@ def cmd_generate(a):
                     prompts.append(NOTES.format(text=c["text"]))
                 else:
                     head = FLAT if v == "flat" else REWRITE[h(c["id"], "prompt") % len(REWRITE)]
-                    prompts.append(head + KEEP + ONLY + "\n\nTEXT:\n" + c["text"])
+                    n = len(c["text"].split())
+                    extra = REPHRASE if v == "rewrite" else ""
+                    prompts.append(head + extra + LENGTH.format(words=int(n * 0.95)) + NUMS + KEEP + ONLY
+                                   + "\n\nTEXT:\n" + c["text"])
             res = [(tidy(t), ok) for t, ok in run(prompts, 0.7)]
             notes = [None] * len(batch)
             idx = [i for i, (_, v) in enumerate(batch) if v.startswith("notes")]
             if idx:
-                second = run([EXPAND.format(words=len(batch[i][0]["text"].split()), text=res[i][0])
+                second = run([EXPAND.format(words=int(len(batch[i][0]["text"].split()) * 0.95), text=res[i][0])
                               for i in idx], 0.8)
                 for i, (t, ok) in zip(idx, second):
                     notes[i] = res[i][0]

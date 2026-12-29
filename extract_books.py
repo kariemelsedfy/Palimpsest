@@ -172,7 +172,7 @@ def build(name, glob_pat, args):
     paras = [fix_caps(p, cap_forms) for p in text.split("\n\n")]
     paras = [re.sub(r"\s+", " ", p).strip() for p in paras]
     # endnote markers glued to the end of words or punctuation: "...miscalculation.4"
-    paras = [re.sub(r"(?<=[.?!,;:”’\")])\d{1,3}(?=\s|$)|(?<=[a-z]{3})\d{1,3}(?=[\s.,;:]|$)", "", p) for p in paras]
+    paras = [re.sub(r"(?<![\d],)(?<=[.?!,;:”’\")])\d{1,3}(?=\s|$)|(?<=[a-z]{3})\d{1,3}(?=[\s.,;:]|$)", "", p) for p in paras]
     keep = [(p, o) for p, o in zip(paras, owner) if len(p.split()) >= 8]   # drop stray fragments
     paras, owner = [k[0] for k in keep], [k[1] for k in keep]
     json.dump(owner, open(os.path.join(OUT, "books", f"{name}.pages.json"), "w"))
