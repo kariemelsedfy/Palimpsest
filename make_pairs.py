@@ -21,6 +21,8 @@ KEEP = ("Keep every fact, name, date, number, citation and quotation. Write numb
         "Keep the same grammatical person (I, we, you). ")
 ONLY = ("Reply with the result only, as plain text: no introduction, no headings, no comments, "
         "no markdown or asterisks.")
+# Some writers (Mistral) come in at ~65% of the length they are asked for, so they get a higher target.
+LEN_RANGE = {"mistral": (1.15, 1.5)}
 LENGTH = ("The result must be between {lo} and {hi} words long. Do not shorten or summarise it, and do not "
           "add anything that is not in the text. ")
 NUMS = "Keep numbers written as words (such as twelve or sixty-three) as words, and digits as digits. "
@@ -28,22 +30,24 @@ NUMS = "Keep numbers written as words (such as twelve or sixty-three) as words, 
 NOTES = ("Turn the text below into detailed notes.\n"
          "- One bullet per claim, in logical order.\n"
          "- Include every name, date, number, citation, example, question asked and step of the argument.\n"
-         "- Start with one bullet naming the voice, e.g. 'Voice: first person singular (I), addressing readers (you)'. "
-         "Never call the author 'the speaker' or 'the author' in later bullets: keep I / we / you.\n"
+         "- Start with one bullet 'Voice: ...' naming the grammatical person the text ACTUALLY uses: first person (I/we) only if "
+         "the text itself says I or we; second person (you) only if it addresses the reader; otherwise 'third person, no I/we/you'. "
+         "Do not add a personal voice the text does not have.\n"
          "- Use neutral wording. Do not copy phrases from the text, except direct quotations.\n"
          "Reply with the bullets only.\n\nTEXT:\n{text}")
 EXPAND = ("Write a clear passage of between {lo} and {hi} words, in ordinary paragraphs, from the notes below. "
           "Do not add anything that is not in the notes. "
-          "Use everything in the notes. Write in the voice named in the first bullet (if it is first person, use I and we; "
-          "never call the author 'the speaker'). " + NUMS + KEEP + ONLY + "\n\nNOTES:\n{text}")
+          "Use everything in the notes. Write in the voice named in the first bullet and no other: if it says third person, do not use I, we or you; "
+          "never call the author 'the speaker'. Do not add personal remarks, greetings or framing. " + NUMS + KEEP + ONLY + "\n\nNOTES:\n{text}")
 REWRITE = [
     "Improve the writing of the text below so it is clear and professional. ",
     "Rewrite the text below in polished, neutral prose. ",
     "Edit the text below for clarity and flow, rephrasing it throughout. ",
 ]
 # Without this, some models hand back the original almost word for word.
-REPHRASE = ("Change the wording and sentence structure of every sentence: do not reuse any run of four or "
-            "more words from the text, except names, titles and quotations. ")
+REPHRASE = ("Change the wording and sentence structure of every sentence: use different vocabulary, start "
+            "sentences differently from the text, and do not reuse any run of four or more words from the text, "
+            "except names, titles and quotations. ")
 FLAT = ("Paraphrase the text below in plain, neutral prose. Make the sentences similar in length, "
         "about 15 to 22 words each. Merge very short sentences and split long ones. Turn rhetorical "
         "questions, asides and jokes into plain statements. ")
@@ -128,6 +132,13 @@ class Mock:
         return [(re.split(r"\n\n(?:TEXT|NOTES):\n", p, maxsplit=1)[1], True) for p in prompts]
 
 
+def length_range(model):
+    for k, v in LEN_RANGE.items():
+        if k in model.lower():
+            return v
+    return (0.9, 1.1)
+
+
 def tidy(text):
     return re.sub(r"(?s)^.*?</think>", "", text).strip()
 
@@ -157,15 +168,16 @@ def cmd_generate(a):
                 else:
                     head = FLAT if v == "flat" else REWRITE[h(c["id"], "prompt") % len(REWRITE)]
                     n = len(c["text"].split())
+                    rng = length_range(a.model)
                     extra = REPHRASE if v == "rewrite" else ""
-                    prompts.append(head + extra + LENGTH.format(lo=int(n * 0.9), hi=int(n * 1.1)) + NUMS + KEEP + ONLY
+                    prompts.append(head + extra + LENGTH.format(lo=int(n * rng[0]), hi=int(n * rng[1])) + NUMS + KEEP + ONLY
                                    + "\n\nTEXT:\n" + c["text"])
             res = [(tidy(t), ok) for t, ok in run(prompts, 0.7)]
             notes = [None] * len(batch)
             idx = [i for i, (_, v) in enumerate(batch) if v.startswith("notes")]
             if idx:
-                second = run([EXPAND.format(lo=int(len(batch[i][0]["text"].split()) * 0.9),
-                                          hi=int(len(batch[i][0]["text"].split()) * 1.1), text=res[i][0])
+                second = run([EXPAND.format(lo=int(len(batch[i][0]["text"].split()) * length_range(a.model)[0]),
+                                          hi=int(len(batch[i][0]["text"].split()) * length_range(a.model)[1]), text=res[i][0])
                               for i in idx], 0.8)
                 for i, (t, ok) in zip(idx, second):
                     notes[i] = res[i][0]
