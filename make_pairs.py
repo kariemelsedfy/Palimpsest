@@ -124,6 +124,8 @@ def tidy(text):
 
 def cmd_generate(a):
     chunks = read_jsonl(a.chunks)
+    if a.limit:
+        chunks = chunks[::max(1, len(chunks) // a.limit)][:a.limit]   # spread over all books
     out = os.path.join(a.out_dir, f"raw_{a.writer}.jsonl")
     os.makedirs(a.out_dir, exist_ok=True)
     done = set()
@@ -312,6 +314,7 @@ def main():
     g.add_argument("--num-writers", type=int, required=True, help="use the same number in every run")
     g.add_argument("--batch", type=int, default=256)
     g.add_argument("--max-len", type=int, default=8192)
+    g.add_argument("--limit", type=int, default=0, help="only use about this many chunks (for a test run)")
     g.set_defaults(fn=cmd_generate)
 
     f = s.add_parser("filter")

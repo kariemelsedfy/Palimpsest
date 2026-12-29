@@ -23,3 +23,8 @@ Private, non-commercial research project. Output is never to be presented as wri
 ## Data policy
 - Private, non-commercial, personal experiment. Book text, pairs, and weights never go to GitHub (git-ignored) or OneDrive (kept in `~/style-rewriter/`).
 - **All experiment files on the HPC (books, chunks, raw output, data, checkpoints, model caches we created) must be deleted right after the experiment finishes.** Ask before deleting.
+- [x] Step 4 prep (cluster discovery, read-only; details from the sibling `video-persona-gen` project's docs):
+  - Submit host `moosehead.bowdoin.edu` (login node, cannot run programs). Partition `gpu` (also `mixed`), GPU request `--gres=gpu:pro6000:1`; Pro 6000s on `moose68` (3 GPUs) and `moose69` (4 GPUs). GPUs are Exclusive_Process.
+  - Home dir is over quota → everything under **`/mnt/hpc/tmp/kelsedfy/palimpsest/`** (single cleanup root). No vllm or LLM weights were preinstalled; nodes can reach PyPI/HuggingFace (weights and packages only; book text never leaves).
+  - Writers (three families, ungated, ≤30B): `Qwen/Qwen3-14B`, `mistralai/Mistral-Small-3.2-24B-Instruct-2506`, `microsoft/phi-4`. Existence checked on the HF API; vllm support still to be confirmed by the test run.
+  - Added `setup_env.slurm` (venv + vllm), filled `generate.slurm`, added `--limit` to `make_pairs.py generate` for the 20-chunk test.
