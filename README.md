@@ -42,3 +42,10 @@ Private, non-commercial research project. Output is never to be presented as wri
     | v3 "between 0.9N and 1.1N words, add nothing" | 43/80 (54%) | 11/12 length failures are Mistral writing ~60–70% of the length; names/number checks 15 |
 
     Still above the ~30% rejection rule of thumb. "The speaker" wording is gone (7 → 0) and bullets/headings are zero, but stray markdown asterisks only dropped from 9 to 6 of 80 (to be stripped in post-processing). Some "lost names" rejections look like plural/singular false positives of the filter (e.g. Christian vs Christians).
+- [x] Step 4b: full generation + filter + rhythm check (jobs 110993 generate, 111004 filter). **STOPPED for review: both rule-of-thumb gates failed.**
+  - Generated 2,388 bland versions (597 chunks × 4 variants, 3 writers, ~12 min wall). Filter evaluated 2,308 (80 dropped as chunks repeating val/test text).
+  - **Kept 1,185 / rejected 1,123 = 49% rejected** (gate: ~30%). By variant, rejected: flat 57%, notes_a 50%, notes_b 51%, rewrite 37%.
+  - Reasons: length 356, lost names 305, lost a number 239, too close to original 134, added a number 45, chat preamble 24, meaning drift 20 (embedding check, threshold 0.75). Not yet verified how many name/number rejections are heuristic false positives.
+  - Pairs: train 982 (incl. 146 identity), val 151, test 198.
+  - **Rhythm check (held-out `judas`, real vs bland input): score prefers the real passage 64% of the time** (gate: ~70%). Biggest gaps: long sentences (0.18 vs 0.06), sentences starting But/And/So (0.10 vs 0.01), length spread, dashes, contractions.
+  - Spot check of review sample (50 pairs): notes_b bland text sometimes injects first-person "I"/personal framing the original lacks (3/13 notes_b, 3/50 overall) — probably the "Voice: first person singular (I)" example in my notes prompt being copied.
