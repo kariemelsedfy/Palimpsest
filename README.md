@@ -41,4 +41,4 @@ Private, non-commercial research project. Output is never to be presented as wri
     | v2 "at least N words" | 39/80 (49%) | some runaway outputs 2–3× too long, with added facts (e.g. an invented Gospel of Philip discussion) |
     | v3 "between 0.9N and 1.1N words, add nothing" | 43/80 (54%) | 11/12 length failures are Mistral writing ~60–70% of the length; names/number checks 15 |
 
-    Still above the ~30% rejection rule of thumb. Markdown/"the speaker" issues are gone. Some "lost names" rejections look like plural/singular false positives of the filter (e.g. Christian vs Christians).
+    Still above the ~30% rejection rule of thumb. "The speaker" wording is gone (7 → 0) and bullets/headings are zero, but stray markdown asterisks only dropped from 9 to 6 of 80 (to be stripped in post-processing). Some "lost names" rejections look like plural/singular false positives of the filter (e.g. Christian vs Christians).
