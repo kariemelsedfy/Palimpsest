@@ -11,3 +11,9 @@ Private, non-commercial research project. Output is never to be presented as wri
 
 ## Pipeline status / change log
 - [x] Step 1: project set up, user's three files added, `.gitignore` covers books/raw/data/jsonl/weights
+- [x] Step 2/3 (book check + clean text): `extract_books.py`
+  - 22 PDFs in the source folder; all have a text layer, so **no OCR was needed**.
+  - **Used (5 popular single-author books, all excerpts, ~165k words total):** `jesus` (Jesus: Apocalyptic Prophet), `lostchr` (Lost Christianities), `ppm` (Peter, Paul and Mary Magdalene), `judas` (Lost Gospel of Judas Iscariot), `davinci` (Truth and Fiction in the Da Vinci Code).
+  - **Left out:** Lost Scriptures / Apocryphal Gospels / Other Gospels (translated ancient texts), Forgery and Counterforgery + Orthodox Corruption (academic voice), the two Brill volumes (multi-author/academic, duplicated files), *Can We Trust the Bible on the Historical Jesus?* (two-author dialogue with Craig Evans; needs speaker separation, possible later add of Ehrman's own sections).
+  - Cleaning: drops running heads, page numbers, e-book stamps, headings, indented block quotes, small-type notes, endnote markers; rejoins hyphenated words and paragraphs across pages; restores small-caps chapter openers and drop caps.
+  - Caveat: the PDFs carry a "Created from bowdoin-ebooks / ProQuest Ebook Central" stamp, i.e. they are library e-book downloads rather than purchased copies. Check ProQuest/Bowdoin terms (text-mining, copying to the cluster) before Step 4.
