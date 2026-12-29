@@ -1,0 +1,17 @@
+books/
+raw/
+data/
+*.jsonl
+*.pt
+*.safetensors
+*.bin
+*.gguf
+checkpoints/
+outputs/
+chunks.jsonl
+profile.json
+*.out
+.venv/
+__pycache__/
+.DS_Store
+*.pdf
