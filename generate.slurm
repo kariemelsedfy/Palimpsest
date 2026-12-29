@@ -21,7 +21,8 @@ MODELS=(
 set -euo pipefail
 ROOT=/mnt/hpc/tmp/kelsedfy/palimpsest
 export HF_HOME=$ROOT/hf TMPDIR=$ROOT/tmp
-# Home is over quota: send every cache/config dir to scratch (also keeps cleanup to one rm -rf).
+# Home is over quota: point HOME and every cache/config dir at scratch (also keeps cleanup to one rm -rf).
+export HOME=$ROOT/home; mkdir -p $HOME
 export XDG_CACHE_HOME=$ROOT/cache XDG_CONFIG_HOME=$ROOT/config
 export VLLM_CACHE_ROOT=$ROOT/cache/vllm VLLM_CONFIG_ROOT=$ROOT/config/vllm
 export TORCH_HOME=$ROOT/cache/torch TRITON_CACHE_DIR=$ROOT/cache/triton TORCHINDUCTOR_CACHE_DIR=$ROOT/cache/inductor
