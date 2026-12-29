@@ -17,3 +17,9 @@ Private, non-commercial research project. Output is never to be presented as wri
   - **Left out:** Lost Scriptures / Apocryphal Gospels / Other Gospels (translated ancient texts), Forgery and Counterforgery + Orthodox Corruption (academic voice), the two Brill volumes (multi-author/academic, duplicated files), *Can We Trust the Bible on the Historical Jesus?* (two-author dialogue with Craig Evans; needs speaker separation, possible later add of Ehrman's own sections).
   - Cleaning: drops running heads, page numbers, e-book stamps, headings, indented block quotes, small-type notes, endnote markers; rejoins hyphenated words and paragraphs across pages; restores small-caps chapter openers and drop caps.
   - Caveat: the PDFs carry a "Created from bowdoin-ebooks / ProQuest Ebook Central" stamp, i.e. they are library e-book downloads rather than purchased copies. Check ProQuest/Bowdoin terms (text-mining, copying to the cluster) before Step 4.
+- [x] Chunking + rhythm profile (local): 597 chunks (~220 words). Split: **val = `davinci` (70 chunks), test = `judas` (103)**, train = `jesus`, `lostchr`, `ppm` (424 chunks). Profile built from those 424 passages only.
+  - Only ~424 training chunks → expect ~1.5k bland/original pairs. Small; results should be read with that in mind.
+
+## Data policy
+- Private, non-commercial, personal experiment. Book text, pairs, and weights never go to GitHub (git-ignored) or OneDrive (kept in `~/style-rewriter/`).
+- **All experiment files on the HPC (books, chunks, raw output, data, checkpoints, model caches we created) must be deleted right after the experiment finishes.** Ask before deleting.
