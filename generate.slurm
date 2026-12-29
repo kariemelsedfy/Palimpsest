@@ -1,8 +1,10 @@
 #!/bin/bash
 #SBATCH --job-name=bland
-#SBATCH --partition=gpu
+# 'mixed' = same Pro 6000 nodes as 'gpu', but 'gpu' caps us at 4 CPUs + 40G RAM total.
+#SBATCH --partition=mixed
 #SBATCH --gres=gpu:pro6000:1
-#SBATCH --array=0-2
+# Per-user limit is 2 Pro 6000 GPUs at a time, so run at most 2 tasks at once.
+#SBATCH --array=0-2%2
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=12:00:00
