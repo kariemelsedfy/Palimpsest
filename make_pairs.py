@@ -21,7 +21,8 @@ KEEP = ("Keep every fact, name, date, number, citation and quotation. Write numb
         "Keep the same grammatical person (I, we, you). ")
 ONLY = ("Reply with the result only, as plain text: no introduction, no headings, no comments, "
         "no markdown or asterisks.")
-LENGTH = ("The result must be at least {words} words long: do not shorten, summarise or leave anything out. ")
+LENGTH = ("The result must be between {lo} and {hi} words long. Do not shorten or summarise it, and do not "
+          "add anything that is not in the text. ")
 NUMS = "Keep numbers written as words (such as twelve or sixty-three) as words, and digits as digits. "
 
 NOTES = ("Turn the text below into detailed notes.\n"
@@ -31,7 +32,8 @@ NOTES = ("Turn the text below into detailed notes.\n"
          "Never call the author 'the speaker' or 'the author' in later bullets: keep I / we / you.\n"
          "- Use neutral wording. Do not copy phrases from the text, except direct quotations.\n"
          "Reply with the bullets only.\n\nTEXT:\n{text}")
-EXPAND = ("Write a clear passage of at least {words} words, in ordinary paragraphs, from the notes below. "
+EXPAND = ("Write a clear passage of between {lo} and {hi} words, in ordinary paragraphs, from the notes below. "
+          "Do not add anything that is not in the notes. "
           "Use everything in the notes. Write in the voice named in the first bullet (if it is first person, use I and we; "
           "never call the author 'the speaker'). " + NUMS + KEEP + ONLY + "\n\nNOTES:\n{text}")
 REWRITE = [
@@ -156,13 +158,14 @@ def cmd_generate(a):
                     head = FLAT if v == "flat" else REWRITE[h(c["id"], "prompt") % len(REWRITE)]
                     n = len(c["text"].split())
                     extra = REPHRASE if v == "rewrite" else ""
-                    prompts.append(head + extra + LENGTH.format(words=int(n * 0.95)) + NUMS + KEEP + ONLY
+                    prompts.append(head + extra + LENGTH.format(lo=int(n * 0.9), hi=int(n * 1.1)) + NUMS + KEEP + ONLY
                                    + "\n\nTEXT:\n" + c["text"])
             res = [(tidy(t), ok) for t, ok in run(prompts, 0.7)]
             notes = [None] * len(batch)
             idx = [i for i, (_, v) in enumerate(batch) if v.startswith("notes")]
             if idx:
-                second = run([EXPAND.format(words=int(len(batch[i][0]["text"].split()) * 0.95), text=res[i][0])
+                second = run([EXPAND.format(lo=int(len(batch[i][0]["text"].split()) * 0.9),
+                                          hi=int(len(batch[i][0]["text"].split()) * 1.1), text=res[i][0])
                               for i in idx], 0.8)
                 for i, (t, ok) in zip(idx, second):
                     notes[i] = res[i][0]
