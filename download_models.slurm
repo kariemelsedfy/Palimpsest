@@ -12,6 +12,6 @@ ROOT=/mnt/hpc/tmp/kelsedfy/palimpsest
 export HF_HOME=$ROOT/hf TMPDIR=$ROOT/tmp
 source $ROOT/venv/bin/activate
 for m in "$@"; do
-  echo "== $m"; hf download "$m" --exclude "*.pth" "original/*" "consolidated*" "*.gguf" 
+  echo "== $m"; hf download "$m" --exclude "*.pth" --exclude "original/*" --exclude "consolidated*" --exclude "*.gguf"
 done
 du -sh $HF_HOME
