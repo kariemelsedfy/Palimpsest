@@ -94,3 +94,6 @@ Private, non-commercial research project. Output is never to be presented as wri
   - 32B (older Qwen2.5 generation) was not better than the 8B models; size and generation are confounded and data is small (≈880 pairs).
   - **No claim about "sounding like Ehrman" is supported yet.** That needs the human sheet below. Output must never be presented as written by the author.
   - Blind sheet (8B-Instruct, 15 held-out + 15 fresh items, 4 shuffled versions each) is local-only at `~/style-rewriter/sheet/` (`sheet.html`, `ratings_template.csv`, `KEY_do_not_share.json`).
+
+## Blind reading sheet: now interactive
+`sheet.html` is clickable. Readers press 1-5 for "natural" and "one author" on each version and a Favourite button per item. Answers autosave in the browser and Submit (enabled once everything is answered) downloads `ratings.csv`. `python evaluate.py tally --key KEY_do_not_share.json ratings*.csv` unblinds the files and prints mean scores per system. The tally was tested only on random fake ratings, so it has produced no real result yet.
