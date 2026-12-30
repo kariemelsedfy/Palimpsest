@@ -68,3 +68,29 @@ Private, non-commercial research project. Output is never to be presented as wri
     Val loss isn't comparable across tokenizers/models as a quality measure beyond "did it learn"; quality is judged in Step 7.
 - [x] Step 6 code: `rewrite.py` (8 candidates at T=0.9, top-p 0.95, stop at `</rewrite>`; `make_pairs.problem()` both directions with overlap test off + embedding drift check + 8-gram copy check against the training books unless already in the input; pick with `rhythm.penalty`; if all 8 fail the ORIGINAL is returned and counted). Unit-tested the filter checks locally; not yet run on a model.
   - All three adapters saved on the cluster under `ckpt/<name>/best` (~130-540 MB each, not in git). Best val loss is reached after ≈1-1.5 epochs in every run, then rises: with ~880 bland pairs the models memorise quickly, so more epochs would not help.
+- [x] Steps 6–7: rewrite + evaluation (jobs 111412 prep, 111414/111415/111639 rewrites, 111640 scoring; 111413 failed with a transient `Stale file handle` on the shared filesystem and was rerun as 111639). Test sets: **held-out book `judas`, 92 passages** (one random bland variant per chunk) and **50 fresh bland Qwen3-14B passages** on topics the author never covered (vaccines, interest rates, bicycles…). Systems: untouched input; *prompted* (Qwen3-14B told to rewrite in the author's style, no fine-tuning); *single* (first of 8 samples, no checks); *best8* (8 samples → reject bad → pick by rhythm penalty; original returned if all 8 fail). All single-seed.
+
+  | held-out (n=92) | facts kept | similarity | rhythm penalty ↓ | copied ≥8 words | fallback to original |
+  |---|---|---|---|---|---|
+  | input (bland) | 100% | 1.00 | 0.128 | 0% | |
+  | prompted LLM | 70% | 0.90 | 0.235 | 2% | |
+  | single, 8B-Base / 8B-Instruct / 32B | 64% / 75% / 64% | 0.90 / 0.91 / 0.90 | 0.115 / 0.081 / 0.078 | 4% / 4% / 8% | |
+  | best of 8, 8B-Base / 8B-Instruct / 32B | 100% / 100% / 100% | 0.92 / 0.92 / 0.92 | 0.035 / 0.028 / 0.044 | 0% | 7% / 2% / 5% |
+  | (real author text, reference) | | | 0.095 | | |
+
+  | fresh (n=50) | facts kept | similarity | rhythm penalty ↓ | copied ≥8 words | fallback |
+  |---|---|---|---|---|---|
+  | input (bland) | 100% | 1.00 | 0.196 | 0% | |
+  | prompted LLM | 82% | 0.89 | 0.252 | 0% | |
+  | single, 8B-Base / 8B-Instruct / 32B | 58% / 76% / 56% | 0.89 / 0.93 / 0.89 | 0.113 / 0.136 / 0.115 | 0% | |
+  | best of 8, 8B-Base / 8B-Instruct / 32B | 100% / 100% / 100% | 0.93 / 0.93 / 0.91 | 0.036 / 0.043 / 0.057 | 0% | 2% / 2% / 6% |
+
+  **How to read this honestly**
+  - "Facts kept" and "copied" for *best8* are **100% / 0% by construction**: candidates were selected using the same checks. They are not evidence of quality. The informative comparisons are *single* vs *prompted* (both unfiltered) and the fallback rate.
+  - Unfiltered, the fine-tuned models do **not** keep facts better than the prompted LLM (single 56–76% vs prompted 70–82%). Fidelity comes from the filter, not the fine-tune.
+  - **Rhythm penalty is being optimised, not just measured**: best8 scores 0.03–0.06, *below the real author's text (0.095)*. That means the picker over-fits the metric, not that the output sounds more like the author. The metric itself separates real vs bland text only weakly (62–64% in Step 4). Prompting the LLM "in the style of …" made rhythm *worse* than the bland input (0.235 vs 0.128).
+  - Copying from training books: 4–8% of unfiltered *single* held-out rewrites contain an ≥8-word run from the training books not in the input (some memorisation); the best8 filter removes these.
+  - Reading samples by eye (8B-Instruct, fresh passages): best8 output is a **light paraphrase** of the input, slightly more casual, not strongly stylised, with occasional small slips (a garbled clause; an invented detail "cobbled roads" that the number/name checker cannot catch). The prompted baseline is more theatrical ("picture this…") but invents colour.
+  - 32B (older Qwen2.5 generation) was not better than the 8B models; size and generation are confounded and data is small (≈880 pairs).
+  - **No claim about "sounding like Ehrman" is supported yet.** That needs the human sheet below. Output must never be presented as written by the author.
+  - Blind sheet (8B-Instruct, 15 held-out + 15 fresh items, 4 shuffled versions each) is local-only at `~/style-rewriter/sheet/` (`sheet.html`, `ratings_template.csv`, `KEY_do_not_share.json`).
