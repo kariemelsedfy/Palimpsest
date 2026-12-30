@@ -68,6 +68,8 @@ def main():
     p.add_argument("--temperature", type=float, default=0.9)
     p.add_argument("--top-p", type=float, default=0.95)
     p.add_argument("--single", action="store_true", help="one sample, no checks (for comparison)")
+    p.add_argument("--out-single", default=None,
+                   help="also write the FIRST of the N samples, unchecked, as the 'single rewrite' comparison")
     p.add_argument("--min-sim", type=float, default=0.75)
     p.add_argument("--sim-model", default="sentence-transformers/all-mpnet-base-v2")
     p.add_argument("--max-len", type=int, default=4096)
@@ -101,6 +103,7 @@ def main():
     rng = random.Random(a.seed)
     stats = {"rewritten": 0, "original": 0, "single": 0}
     reasons = {}
+    fs = open(a.out_single, "w", encoding="utf-8") if a.out_single else None
     with open(a.out, "w", encoding="utf-8") as f:
         for r, o in zip(rows, outs):
             cands = [c.text.strip() for c in o.outputs]
@@ -124,7 +127,12 @@ def main():
                 else:
                     rec.update(text=r["text"], status="original")      # all candidates failed: return the original
             stats[rec["status"]] += 1
+            if fs:
+                fs.write(json.dumps({"id": r["id"], "input": r["text"], "text": cands[0], "status": "single"},
+                                    ensure_ascii=False) + "\n")
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    if fs:
+        fs.close()
     print("status:", stats)
     if reasons:
         print("candidate rejections:", dict(sorted(reasons.items(), key=lambda kv: -kv[1])))
