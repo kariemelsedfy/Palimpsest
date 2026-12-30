@@ -64,6 +64,7 @@ Private, non-commercial research project. Output is never to be presented as wri
     |---|---|---|---|
     | Qwen3-8B-Base | 1.1019 (1.2548) | ≈ epoch 1 | overfits afterwards (1.20 by epoch 2.5); stopped early; 692 s |
     | Qwen3-8B (instruct) | 1.1463 (1.5846) | ≈ epoch 1.5 | 824 s |
-    | Qwen2.5-32B | pending | | ~17 s/step |
+    | Qwen2.5-32B | 1.0300 (1.1812) | ≈ epoch 1 | overfits after (1.22 by epoch 2.5); stopped early; 1,878 s |
     Val loss isn't comparable across tokenizers/models as a quality measure beyond "did it learn"; quality is judged in Step 7.
 - [x] Step 6 code: `rewrite.py` (8 candidates at T=0.9, top-p 0.95, stop at `</rewrite>`; `make_pairs.problem()` both directions with overlap test off + embedding drift check + 8-gram copy check against the training books unless already in the input; pick with `rhythm.penalty`; if all 8 fail the ORIGINAL is returned and counted). Unit-tested the filter checks locally; not yet run on a model.
+  - All three adapters saved on the cluster under `ckpt/<name>/best` (~130-540 MB each, not in git). Best val loss is reached after ≈1-1.5 epochs in every run, then rises: with ~880 bland pairs the models memorise quickly, so more epochs would not help.
