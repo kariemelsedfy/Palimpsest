@@ -49,3 +49,10 @@ Private, non-commercial research project. Output is never to be presented as wri
   - Pairs: train 982 (incl. 146 identity), val 151, test 198.
   - **Rhythm check (held-out `judas`, real vs bland input): score prefers the real passage 64% of the time** (gate: ~70%). Biggest gaps: long sentences (0.18 vs 0.06), sentences starting But/And/So (0.10 vs 0.01), length spread, dashes, contractions.
   - Spot check of review sample (50 pairs): notes_b bland text sometimes injects first-person "I"/personal framing the original lacks (3/13 notes_b, 3/50 overall) — probably the "Voice: first person singular (I)" example in my notes prompt being copied.
+- [x] Step 4c: run 2 with prompts v4 (jobs 111020 generate → `raw_run2`, 111031 filter → `data_run2`). Run 1 kept as `raw_run1`/`data_run1`. (Resubmissions 111013/111016 wrote nothing: compute nodes saw a stale cached `raw/` directory name after I renamed it; use a fresh directory name per run.)
+  - Changes vs run 1: removed the "Voice: first person (I)" example from the notes prompt, told writers to use only the grammatical person the text uses, Mistral length target 1.15–1.5×, stronger rephrase instruction.
+  - **Rejected 1,058 / 2,308 = 45.8%** (run 1: 48.7%). Kept 1,250. Pairs: train 1,028 (882 bland + 146 identity), val 153, test 215. Gate was ~30%: **not met.**
+  - Rejected by variant: flat 56%, notes_a 48%, notes_b 46%, rewrite 33%. **By writer: Mistral 60% (473/790), Qwen3-14B 38% (305/795), phi-4 35% (280/803).**
+  - Reasons: length 339, lost names 309, lost a number 243, too close to original 101, added a number 43, chat preamble 12, meaning drift 10, cut off 1.
+  - What the changes did: "I"-injection fixed (0/50 vs 3/50 in review samples). **Mistral length fix did not work:** 225 of its outputs are still <70% of the original length. Qwen's "flat" copies the original (83 "too close"). Sampled name/number rejections look mostly like real losses (Matthew/Luke/Mark, "New Testament", years like 1265, verse numbers), not filter false positives.
+  - **Rhythm check: score prefers real text 62%** (run 1: 64%; gate ~70%: **not met**).
