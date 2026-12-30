@@ -56,3 +56,14 @@ Private, non-commercial research project. Output is never to be presented as wri
   - Reasons: length 339, lost names 309, lost a number 243, too close to original 101, added a number 43, chat preamble 12, meaning drift 10, cut off 1.
   - What the changes did: "I"-injection fixed (0/50 vs 3/50 in review samples). **Mistral length fix did not work:** 225 of its outputs are still <70% of the original length. Qwen's "flat" copies the original (83 "too close"). Sampled name/number rejections look mostly like real losses (Matthew/Luke/Mark, "New Testament", years like 1265, verse numbers), not filter false positives.
   - **Rhythm check: score prefers real text 62%** (run 1: 64%; gate ~70%: **not met**).
+- [x] Step 5: `train.py` + `train.slurm` (LoRA r16/α32/dropout .05 on all linear layers, bf16 no quantisation, lr 1e-4 cosine, ≤3 epochs, effective batch 16, loss on target tokens only, val ≈4×/epoch, keep best adapter, early stop after 6 evals without improvement).
+  - Data: `data_run2` (1,028 train / 153 val). Masking assertion passed (labelled tokens decode to exactly target + `</rewrite>` + `<|endoftext|>`); token lengths 314–1026 (median 634), nothing cut off at max_len 2048.
+  - Bases: `Qwen/Qwen3-8B-Base`, `Qwen/Qwen3-8B` (instruct, trained on the same plain `<bland>…<rewrite>` format, no chat template), and **`Qwen/Qwen2.5-32B`** as the ~30B base (no Qwen3-32B-Base exists; Qwen3-30B-A3B-Base is MoE, so "LoRA on all linear layers" would skip the experts). Caveat: the 32B is an older generation than the 8Bs, so size and generation are confounded.
+  - Results (best validation loss per target token; val loss at step 0 in brackets):
+    | model | best val loss | best at | note |
+    |---|---|---|---|
+    | Qwen3-8B-Base | 1.1019 (1.2548) | ≈ epoch 1 | overfits afterwards (1.20 by epoch 2.5); stopped early; 692 s |
+    | Qwen3-8B (instruct) | 1.1463 (1.5846) | ≈ epoch 1.5 | 824 s |
+    | Qwen2.5-32B | pending | | ~17 s/step |
+    Val loss isn't comparable across tokenizers/models as a quality measure beyond "did it learn"; quality is judged in Step 7.
+- [x] Step 6 code: `rewrite.py` (8 candidates at T=0.9, top-p 0.95, stop at `</rewrite>`; `make_pairs.problem()` both directions with overlap test off + embedding drift check + 8-gram copy check against the training books unless already in the input; pick with `rhythm.penalty`; if all 8 fail the ORIGINAL is returned and counted). Unit-tested the filter checks locally; not yet run on a model.
