@@ -15,7 +15,7 @@ Rejected if the candidate loses/adds numbers or names or drifts in meaning (make
 overlap test off, run in both directions, plus the sentence-embedding check), or if it shares >= 8 consecutive
 words with the training books that were not already in the input.
 """
-import argparse, json, os, random, re, sys
+import argparse, hashlib, json, os, random, re, sys
 from types import SimpleNamespace
 
 import make_pairs as mp
@@ -24,11 +24,32 @@ import rhythm
 COPY_N = 8
 
 
+def gram_hash(g):
+    """8-byte hash of an n-gram. Stored instead of the words, so the list cannot be read back as text."""
+    return int.from_bytes(hashlib.blake2b(" ".join(g).encode(), digest_size=8).digest(), "big")
+
+
+def hashed_ngrams(text, n=COPY_N):
+    return {gram_hash(g) for g in mp.ngrams(text, n)}
+
+
 def train_ngrams(chunks_path, exclude_books, n=COPY_N):
     grams = set()
     for r in mp.read_jsonl(chunks_path):
         if r["book"] not in exclude_books:
-            grams |= mp.ngrams(r["text"], n)
+            grams |= hashed_ngrams(r["text"], n)
+    return grams
+
+
+def load_grams(a):
+    """Use the hashed list if it exists, otherwise build it from the chunks (and save it if asked)."""
+    if os.path.exists(a.grams):
+        with open(a.grams) as f:
+            return {int(x, 16) for x in f.read().split()}
+    grams = train_ngrams(a.chunks, set(a.exclude_books))
+    if a.save_grams:
+        with open(a.grams, "w") as f:
+            f.write("\n".join(f"{h:x}" for h in sorted(grams)))
     return grams
 
 
@@ -44,7 +65,7 @@ def check(inp, cand, a, train_grams, embed=None):
     why = mp.problem(inp, cand, a) or mp.problem(cand, inp, a)
     if why:
         return why
-    new = (mp.ngrams(cand, COPY_N) & train_grams) - mp.ngrams(inp, COPY_N)
+    new = (hashed_ngrams(cand) & train_grams) - hashed_ngrams(inp)
     if new:
         return "copied from training books"
     if embed is not None:
@@ -61,6 +82,8 @@ def main():
     p.add_argument("--input", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--chunks", default="chunks.jsonl")
+    p.add_argument("--grams", default="copy_grams.txt", help="hashed 8-gram list; used instead of --chunks when it exists")
+    p.add_argument("--save-grams", action="store_true", help="write the hashed list from --chunks to --grams, then continue")
     p.add_argument("--exclude-books", nargs="*", default=["davinci", "judas"],
                    help="books NOT used for training (their text is allowed)")
     p.add_argument("--profile", default="profile.json")
@@ -81,7 +104,7 @@ def main():
     args = SimpleNamespace(min_ratio=0.7, max_ratio=1.5, min_names=0.9, max_overlap=1.0)
     args.min_sim = a.min_sim
     prof = json.load(open(a.profile))
-    grams = train_ngrams(a.chunks, set(a.exclude_books))
+    grams = load_grams(a)
     print(f"{len(rows)} passages; {len(grams)} training {COPY_N}-grams for the copy check", flush=True)
 
     from vllm import LLM, SamplingParams

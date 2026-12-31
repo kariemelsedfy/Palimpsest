@@ -15,3 +15,4 @@ profile.json
 __pycache__/
 .DS_Store
 *.pdf
+copy_grams.txt
