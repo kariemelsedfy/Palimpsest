@@ -1,0 +1,56 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Palimpsest rewriter</title>
+<style>
+:root{--ink:#1f2328;--mute:#6b7280;--line:#d8dce1;--accent:#2b3a67;--warn:#fff4d6}
+*{box-sizing:border-box}body{font:16px/1.55 Georgia,serif;color:var(--ink);max-width:880px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:25px;margin:0 0 4px}.sub{font:14px system-ui;color:var(--mute);margin:0 0 20px}
+textarea{width:100%;min-height:230px;padding:12px 14px;font:16px/1.55 Georgia,serif;border:1px solid var(--line);border-radius:8px;resize:vertical}
+.row{display:flex;gap:12px;align-items:center;margin:10px 0;flex-wrap:wrap;font:14px system-ui}.row .grow{flex:1;color:var(--mute)}
+button{font:600 15px system-ui;padding:9px 20px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--accent)}button:disabled{opacity:.45;cursor:not-allowed}
+#status{font:14px system-ui;padding:10px 14px;border-radius:8px;background:#eef1f8;margin:12px 0;display:none}
+#status.err{background:#fde8e8;color:#8a1c1c;white-space:pre-wrap}
+#out{display:none;margin-top:22px}#out h2{font-size:18px;margin:0}.bar{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.p{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;white-space:pre-wrap}
+.p.orig{background:var(--warn);border-color:#e8c766}.tag{display:block;font:12px system-ui;color:#8a6a00;margin-bottom:4px}
+.note{font:13px/1.5 system-ui;color:var(--mute);margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+<h1>Palimpsest rewriter</h1>
+<p class=sub>Paste text written by an LLM. It is rewritten in the style the model was trained on (Bart Ehrman's published prose) while keeping the same facts.</p>
+<textarea id=inp placeholder="Paste text here. About 150 to 250 words per paragraph works best; longer text is split automatically."></textarea>
+<div class=row><button id=go>Rewrite</button><button id=cancel class=alt style="display:none">Cancel</button>
+<span class=grow id=count>0 words</span></div>
+<div class=row style="color:var(--mute);margin-top:-4px">Pressing Rewrite submits one job on the Bowdoin cluster. The VPN must be on. Expect a few minutes.</div>
+<div id=status></div>
+<div id=out><div class=bar><h2>Result</h2><button id=copy>Copy</button><span id=copied class=grow></span></div>
+<div id=warn class=tag style="display:none;font-size:13px;margin-bottom:8px"></div><div id=res></div></div>
+<p class=note>This is a model's imitation of a writing style. It is not text written by Ehrman and must not be presented as his. Check the result for facts that were altered: the checks catch lost or added numbers and names and copied text, but not every change in meaning.</p>
+<script>
+const $=id=>document.getElementById(id);let job=null,timer=null,final="";
+const words=s=>(s.trim().match(/\S+/g)||[]).length;
+$("inp").oninput=()=>$("count").textContent=words($("inp").value)+" words";
+function show(msg,err){const s=$("status");s.style.display="block";s.className=err?"err":"";s.textContent=msg}
+function busy(b){$("go").disabled=b;$("cancel").style.display=b?"":"none"}
+$("go").onclick=async()=>{
+  $("out").style.display="none";show("Starting...");busy(true);
+  const r=await fetch("/api/rewrite",{method:"POST",body:JSON.stringify({text:$("inp").value})});const d=await r.json();
+  if(d.error){show(d.error,true);busy(false);return}
+  job=d.job;timer=setInterval(poll,2500);poll()};
+$("cancel").onclick=()=>{if(job)fetch("/api/cancel/"+job,{method:"POST",body:"{}"})};
+async function poll(){
+  const d=await (await fetch("/api/job/"+job)).json();const m=Math.floor(d.elapsed/60),s=d.elapsed%60;
+  if(d.stage=="done"){clearInterval(timer);busy(false);$("status").style.display="none";render(d.result);return}
+  if(d.stage=="error"||d.stage=="cancelled"){clearInterval(timer);busy(false);show(d.message,d.stage=="error");return}
+  show(d.message+"  ("+m+":"+String(s).padStart(2,"0")+", "+d.n+" passage"+(d.n>1?"s":"")+")")}
+function render(res){
+  const box=$("res");box.textContent="";let kept=0;final=res.map(x=>x.text).join("\n\n");
+  res.forEach(x=>{const p=document.createElement("div");p.className="p"+(x.status=="original"?" orig":"");
+    if(x.status=="original"){kept++;const t=document.createElement("span");t.className="tag";
+      t.textContent="Unchanged: none of the 8 rewrites passed the fact checks, so your original is shown.";p.appendChild(t)}
+    p.appendChild(document.createTextNode(x.text));box.appendChild(p)});
+  const w=$("warn");w.style.display=kept?"block":"none";w.textContent=kept?kept+" of "+res.length+" passage(s) could not be rewritten safely and are your original text.":"";
+  $("out").style.display="block";$("copied").textContent=""}
+$("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(final)}catch(e){const t=document.createElement("textarea");t.value=final;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}
+  $("copied").textContent="Copied to clipboard";setTimeout(()=>$("copied").textContent="",2500)};
+</script>

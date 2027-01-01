@@ -101,9 +101,18 @@ Private, non-commercial research project. Output is never to be presented as wri
 ## Cleanup (Dec 31 2026 - Jan 1 2027)
 Chosen model: **Qwen3-8B (instruct) + LoRA adapter**. The other two adapters (Qwen3-8B-Base, Qwen2.5-32B) were deleted, not kept.
 
-- **Kept on the cluster** (`/mnt/hpc/tmp/kelsedfy/palimpsest/`, about 26 GB): `ckpt/qwen3-8b-instruct/best`, the Qwen3-8B weights, the `all-mpnet-base-v2` embedding model, `venv`, `profile.json` (numeric rhythm ranges, no text), `copy_grams.txt`, and `rewrite.py`, `rhythm.py`, `make_pairs.py`.
+- **Kept on the cluster** (`/mnt/hpc/tmp/kelsedfy/palimpsest/`, about 26 GB): `ckpt/qwen3-8b-instruct/best`, the Qwen3-8B weights, the `all-mpnet-base-v2` embedding model, `venv`, `profile.json` (numeric rhythm ranges, no text), `copy_grams.txt`, and `rewrite.py`, `rhythm.py`, `make_pairs.py`. **Correction:** the cluster's `rewrite.py` was still the old version (it needs the deleted book chunks); only `copy_grams.txt` had been uploaded. The paste-and-rewrite app below uploads the current scripts before every job.
 - **Deleted from the cluster:** the books' text, chunks, all raw bland versions and train/val/test pairs, the eval outputs, the three writer models, the other two base models and adapters, and all caches and logs.
 - **Kept on this Mac** (outside OneDrive and git): the adapter at `~/style-rewriter/ckpt/qwen3-8b-instruct/best/`. Its sha256 matches the cluster copy (`bd21618d...`).
 - **Copy check:** `rewrite.py` now reads a hashed list of the training books' 8-word sequences (`copy_grams.txt`) instead of the book text. The hashes cannot be read back as words. The new code path was tested locally on the real chunks, but has not been run on the cluster after the cleanup.
 - **Not verified after cleanup:** I have not run a cluster generation job since deleting, so "the rewriter still runs there" is untested.
 - **Local Ehrman files** in `~/style-rewriter/` (books, chunks, pairs, raw outputs, eval, sheet) were left untouched, because that's your decision.
+
+## Paste-and-rewrite page (`app/`)
+`python3 app/server.py` opens a local page (127.0.0.1 only). Paste LLM text, press **Rewrite**, press **Copy**.
+
+- Long text is split into passages of about 220 words (what the model was trained on), at most 20 passages / 6,000 words per paste. Markdown marks (`#`, `**`, bullets) are stripped first.
+- Each paste becomes one Slurm job on the cluster (`app/rewrite_job.slurm`, 1 GPU, 30 min limit) that runs `rewrite.py` with the Qwen3-8B (instruct) adapter: 8 candidates per passage, fact/copy/meaning checks, closest-to-author-rhythm pick. Passages where all 8 fail are returned unchanged and highlighted.
+- Needs the VPN. The page uses the password helper from the sibling `video-persona-gen` repo; nothing is stored here. The job folder on the cluster (with your text) is deleted as soon as the result is fetched.
+- `PALIMPSEST_MOCK=1 python3 app/server.py` runs the page against a fake cluster.
+- **Tested so far:** passage splitting (word counts preserved, markdown stripped, abbreviations and quotes handled) and the whole page flow against the fake cluster. **Not yet tested against the real cluster.**
