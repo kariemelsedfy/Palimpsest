@@ -97,3 +97,13 @@ Private, non-commercial research project. Output is never to be presented as wri
 
 ## Blind reading sheet: now interactive
 `sheet.html` is clickable. Readers press 1-5 for "natural" and "one author" on each version and a Favourite button per item. Answers autosave in the browser and Submit (enabled once everything is answered) downloads `ratings.csv`. `python evaluate.py tally --key KEY_do_not_share.json ratings*.csv` unblinds the files and prints mean scores per system. The tally was tested only on random fake ratings, so it has produced no real result yet.
+
+## Cleanup (Dec 31 2026 - Jan 1 2027)
+Chosen model: **Qwen3-8B (instruct) + LoRA adapter**. The other two adapters (Qwen3-8B-Base, Qwen2.5-32B) were deleted, not kept.
+
+- **Kept on the cluster** (`/mnt/hpc/tmp/kelsedfy/palimpsest/`, about 26 GB): `ckpt/qwen3-8b-instruct/best`, the Qwen3-8B weights, the `all-mpnet-base-v2` embedding model, `venv`, `profile.json` (numeric rhythm ranges, no text), `copy_grams.txt`, and `rewrite.py`, `rhythm.py`, `make_pairs.py`.
+- **Deleted from the cluster:** the books' text, chunks, all raw bland versions and train/val/test pairs, the eval outputs, the three writer models, the other two base models and adapters, and all caches and logs.
+- **Kept on this Mac** (outside OneDrive and git): the adapter at `~/style-rewriter/ckpt/qwen3-8b-instruct/best/`. Its sha256 matches the cluster copy (`bd21618d...`).
+- **Copy check:** `rewrite.py` now reads a hashed list of the training books' 8-word sequences (`copy_grams.txt`) instead of the book text. The hashes cannot be read back as words. The new code path was tested locally on the real chunks, but has not been run on the cluster after the cleanup.
+- **Not verified after cleanup:** I have not run a cluster generation job since deleting, so "the rewriter still runs there" is untested.
+- **Local Ehrman files** in `~/style-rewriter/` (books, chunks, pairs, raw outputs, eval, sheet) were left untouched, because that's your decision.
