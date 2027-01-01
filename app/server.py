@@ -193,13 +193,13 @@ def run_cluster(j, passages):
                 setj(j, stage="cancelled", message="Cancelled"); return
             if time.time() - t0 > 40 * 60:
                 raise ClusterError("Timed out after 40 minutes.")
-            out = hpc(f"squeue -h -j {sbatch_id} -o %T; echo ---; test -f {job_dir}/out.jsonl && test -f {job_dir}/DONE && echo FINISHED")
+            out = hpc(f"squeue -h -j {sbatch_id} -o %T; echo ---; test -s {job_dir}/out.jsonl && echo HAVE_RESULT")
             state = out.split("---")[0].strip().splitlines()
-            if "FINISHED" in out:
-                break
-            if not state:                                  # left the queue without finishing
-                log = hpc(f"tail -n 12 {job_dir}/slurm.out 2>/dev/null")
-                raise ClusterError("The job ended without a result:\n" + log[-800:])
+            if not state:                                  # the job has left the queue
+                if "HAVE_RESULT" in out:
+                    break
+                log = hpc(f"grep -v 'it/s' {job_dir}/slurm.out 2>/dev/null | tail -n 15")
+                raise ClusterError("The job ended without a result:\n" + log[-900:])
             s = state[0]
             setj(j, stage="queued" if s == "PENDING" else "running",
                  message="Waiting in the Slurm queue" if s == "PENDING"
